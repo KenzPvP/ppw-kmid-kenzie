@@ -1,0 +1,398 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[bahasa]{babel}
+\usepackage{geometry}
+\geometry{a4paper,left=3cm,right=2.5cm,top=3cm,bottom=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={Laporan Praktikum Middleware},
+    pdfauthor={Kenzie Ahmad Haidar}
+}
+
+\definecolor{codebg}{HTML}{F7F8FA}
+\definecolor{codeblue}{HTML}{174EA6}
+\definecolor{codegreen}{HTML}{26734D}
+\definecolor{codegray}{HTML}{667085}
+\lstset{
+    language=PHP,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegray}\itshape,
+    stringstyle=\color{codegreen},
+    frame=single,
+    rulecolor=\color{black!15},
+    numbers=left,
+    numberstyle=\tiny\color{codegray},
+    numbersep=8pt,
+    breaklines=true,
+    breakatwhitespace=false,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    columns=fullflexible,
+    captionpos=b
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Laporan Praktikum PPW 2}
+\fancyhead[R]{\small Middleware}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+    \includegraphics[width=3.5cm]{lambang_ugm.png}
+    \vspace{0.8cm}
+
+    {\Large\bfseries LAPORAN PRAKTIKUM\\[0.35em]
+    PRAKTIKUM PEMROGRAMAN WEB 2\par}
+    \vspace{0.45cm}
+    {\large\bfseries Middleware\par}
+    \vspace{0.7cm}
+    \rule{10cm}{0.8pt}
+    \vspace{1.1cm}
+
+    {\large Disusun Oleh:\par}
+    \vspace{0.5cm}
+    \begin{tabular}{ll}
+        \textbf{Nama Mahasiswa} & : Kenzie Ahmad Haidar\\[0.35em]
+        \textbf{NIM} & : 25/566597/SV/27101\\[0.35em]
+        \textbf{Kelas} & : A2
+    \end{tabular}
+
+    \vspace{1cm}
+    {\large Dosen Pengampu:\par}
+    \vspace{0.35cm}
+    {\large Dinar Nugroho Pratomo, S.Kom., M.IM., M.Cs.\par}
+
+    \vfill
+    {\large PROGRAM STUDI TEKNOLOGI REKAYASA PERANGKAT LUNAK\\
+    SEKOLAH VOKASI\\
+    UNIVERSITAS GADJAH MADA\\[0.4em]
+    2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Bab 1: Pendahuluan}
+
+\subsection{Latar Belakang}
+Autentikasi memastikan identitas pengguna yang masuk ke aplikasi, tetapi tidak
+otomatis memberikan hak untuk membuka setiap halaman. Jika hanya tampilan menu
+yang disembunyikan, pengguna masih dapat mencoba membuka alamat halaman secara
+langsung. Karena itu, aplikasi perlu memeriksa autentikasi dan otorisasi pada
+setiap permintaan ke sumber daya yang dilindungi. Middleware Laravel dapat
+memeriksa permintaan sebelum diteruskan ke controller, sedangkan pemeriksaan
+otorisasi membedakan hak akses berdasarkan level akun
+\cite{modul,laravelMiddleware,laravelAuthorization,owasp}.
+
+Praktikum ini menerapkan middleware pada project PPW2 Pertemuan 5 yang
+bertema pengelolaan komunitas programmer KMID. Modul manajemen user pada
+project sudah menyediakan operasi CRUD akun, role, profil mahasiswa, dan data
+pendaftaran. Praktikum melengkapi modul tersebut dengan kolom \texttt{level}
+dan middleware admin, sehingga pengguna biasa tidak dapat melihat ataupun
+mengelola daftar user hanya dengan menebak URL.
+
+\subsection{Tujuan Praktikum}
+\begin{enumerate}[leftmargin=2em]
+    \item Memahami fungsi middleware sebagai penyaring request pada aplikasi web.
+    \item Menambahkan atribut level user dengan nilai \texttt{user} atau \texttt{admin}.
+    \item Menerapkan CRUD user pada tema project KMID dan menjaga konsistensi level dengan role.
+    \item Melindungi route dan menu manajemen user agar hanya dapat diakses oleh admin.
+    \item Menguji akses pengguna biasa, admin, dan pengguna yang belum login.
+\end{enumerate}
+
+\section{Bab 2: Dasar Teori}
+
+\subsection{Middleware}
+Middleware adalah lapisan yang memeriksa request sebelum request mencapai
+controller. Middleware dapat meneruskan request ke lapisan berikutnya atau
+menghentikannya dengan response tertentu. Laravel telah menyediakan middleware
+\texttt{auth} untuk memastikan pengguna telah login; middleware tambahan dapat
+digunakan untuk pemeriksaan hak akses yang spesifik
+\cite{modul,laravelMiddleware}.
+
+Autentikasi dan otorisasi memiliki tujuan berbeda. Autentikasi menjawab
+pertanyaan ``siapa pengguna ini?'', sedangkan otorisasi menentukan ``apakah
+pengguna ini boleh melakukan tindakan tersebut?''. Pengguna yang berhasil
+login belum tentu memiliki izin membuka halaman administrasi
+\cite{laravelAuthentication,laravelAuthorization,owasp}.
+
+\subsection{Middleware Route dan Hak Akses Admin}
+Middleware dapat diberi alias di konfigurasi aplikasi dan dipasang pada route
+atau kelompok route. Dengan demikian, sejumlah endpoint dapat menggunakan satu
+aturan pemeriksaan yang konsisten. Dalam praktikum ini, kelompok route
+administrasi menggunakan \texttt{auth} terlebih dahulu dan dilanjutkan
+\texttt{admin}. Pengunjung yang belum login diarahkan ke halaman login oleh
+\texttt{auth}; pengguna yang telah login tetapi level-nya bukan admin menerima
+status HTTP 403 (Forbidden) dari middleware admin \cite{laravelMiddleware}.
+
+Modul mengajarkan pendaftaran middleware dan perlindungan menu berdasarkan
+level. Pemeriksaan tampilan navbar berguna agar menu sesuai dengan hak akses,
+namun bukan pengganti pemeriksaan server. Route tetap harus dilindungi karena
+URL dapat diketik langsung atau dikirim tanpa menekan menu
+\cite{modul,laravelAuthorization,owasp}.
+
+\subsection{Level dan CRUD User}
+CRUD (Create, Read, Update, Delete) adalah operasi untuk membuat, membaca,
+mengubah, dan menghapus data. Project menggunakan tabel \texttt{users} untuk
+identitas dan kredensial, tabel \texttt{roles} untuk role organisasi, serta
+relasi profil dan pendaftaran KMID. Kolom \texttt{level} menyederhanakan
+pemeriksaan middleware menjadi dua nilai: \texttt{user} dan \texttt{admin}.
+Role \texttt{admin} serta \texttt{superadmin} dipetakan ke level \texttt{admin};
+role \texttt{user} dipetakan ke level \texttt{user}. Nilai level ditentukan
+server, bukan diterima langsung dari input registrasi.
+
+\section{Bab 3: Hasil dan Pembahasan}
+
+\subsection{Gambaran Implementasi}
+Project sudah memiliki \texttt{UserController}, route resource
+\texttt{admin/users}, halaman daftar/tambah/detail/edit, model \texttt{User},
+dan feature test CRUD. Dengan demikian, CRUD dasar tidak dibuat ulang.
+Pekerjaan praktikum melengkapi skema level dan menambahkan pembatasan akses
+yang konsisten dengan struktur role KMID yang sudah ada.
+
+Alur request ke daftar user setelah implementasi adalah sebagai berikut:
+\begin{enumerate}[leftmargin=2em]
+    \item Request masuk ke kelompok route admin.
+    \item Middleware \texttt{auth} mengarahkan guest ke login.
+    \item Middleware \texttt{admin} memeriksa \texttt{level} pengguna.
+    \item Hanya pengguna dengan level \texttt{admin} yang diteruskan ke
+    \texttt{UserController}; pengguna lain menerima 403.
+\end{enumerate}
+
+\subsection{Migration Kolom Level}
+Migration baru menambahkan kolom \texttt{level} dengan nilai default
+\texttt{user}. Default menjaga kompatibilitas akun yang sudah tersimpan.
+Migration juga mengubah level akun lama dengan role \texttt{admin} atau
+\texttt{superadmin} menjadi \texttt{admin}, sehingga akun administrator yang
+sudah ada tetap dapat mengakses dashboard.
+
+\begin{lstlisting}[caption={Inti migration level pada tabel users}]
+Schema::table('users', function (Blueprint $table) {
+    $table->string('level')->default('user');
+});
+
+DB::table('users')
+    ->whereIn('role_id', DB::table('roles')
+        ->select('id')
+        ->whereIn('name', ['admin', 'superadmin']))
+    ->update(['level' => 'admin']);
+\end{lstlisting}
+
+Method \texttt{down()} menghapus kolom \texttt{level} saat rollback. Migration
+ini merupakan perubahan aditif pada tabel yang sudah ada, bukan penggantian
+data CRUD sebelumnya.
+
+\subsection{Model User dan Sinkronisasi Role}
+Model \texttt{User} memiliki relasi \texttt{role()}, \texttt{profile()},
+\texttt{applications()}, dan \texttt{application()}. Atribut \texttt{level}
+ditambahkan ke atribut yang dapat diisi model karena nilainya ditetapkan oleh
+kode aplikasi. Controller tidak mengambil level dari request; level dihitung
+dari role yang telah divalidasi.
+
+\begin{lstlisting}[caption={Pemetaan role ke level di UserController}]
+private function levelForRole(Role $role): string
+{
+    return in_array($role->name, ['admin', 'superadmin'], true)
+        ? 'admin'
+        : 'user';
+}
+\end{lstlisting}
+
+Pemetaan tersebut dipakai pada proses pembuatan dan pembaruan user. Registrasi
+mandiri pada \texttt{CreateNewUser} selalu membuat level \texttt{user}, meskipun
+request menyertakan nilai level lain. Seeder data KMID juga mengisi level
+berdasarkan role agar contoh data admin dan superadmin dapat digunakan untuk
+praktikum.
+
+Setelah login, \texttt{LoginController} juga menggunakan level yang sama
+untuk mengarahkan admin ke dashboard dan user ke beranda. Dengan begitu,
+perilaku setelah login selaras dengan pemeriksaan pada middleware.
+
+\subsection{Middleware Admin dan Pendaftarannya}
+Middleware \texttt{app/Http/Middleware/Admin.php} menolak request apabila
+level pengguna bukan \texttt{admin}. Pemeriksaan server ini melindungi endpoint,
+tidak hanya menyembunyikan tautan.
+
+\begin{lstlisting}[caption={Pemeriksaan hak akses dalam Admin.php}]
+public function handle(Request $request, Closure $next): Response
+{
+    abort_unless($request->user()?->level === 'admin', 403);
+
+    return $next($request);
+}
+\end{lstlisting}
+
+Pada Laravel 13, alias middleware didaftarkan pada
+\texttt{bootstrap/app.php}. Alias \texttt{admin} kemudian tersedia untuk
+kelompok route aplikasi \cite{laravelMiddleware}.
+
+\begin{lstlisting}[caption={Alias middleware pada bootstrap/app.php}]
+->withMiddleware(function (Middleware $middleware): void {
+    $middleware->alias([
+        'admin' => Admin::class,
+    ]);
+})
+\end{lstlisting}
+
+\subsection{Proteksi Route dan Navbar}
+Seluruh halaman dashboard admin, CRUD user, dan pengelolaan lowongan
+rekrutmen admin berada pada kelompok route yang sama. Route resource
+menyediakan endpoint index, create, store, show, edit, update, dan destroy.
+Dengan menerapkan middleware pada kelompok, setiap aksi terlindungi.
+
+\begin{lstlisting}[caption={Kelompok route admin pada routes/web.php}]
+Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin', [UserController::class, 'index'])
+        ->name('admin.dashboard');
+    Route::resource('admin/users', UserController::class, ['as' => 'admin']);
+    Route::resource(
+        'admin/recruitment-openings',
+        RecruitmentOpeningController::class,
+        ['as' => 'admin']
+    )->except(['index', 'show']);
+});
+\end{lstlisting}
+
+Tautan daftar user dan tambah user pada
+\texttt{resources/views/layouts/admin.blade.php} ditampilkan hanya ketika
+level pengguna adalah \texttt{admin}. Pemeriksaan ini membuat navigasi sesuai
+dengan hak akses. Perlindungan route di atas tetap menjadi kontrol keamanan
+utama jika URL dibuka secara langsung.
+
+\begin{lstlisting}[caption={Proteksi tautan manajemen user pada navbar}]
+@if(auth()->user()?->level === 'admin')
+    <a href="{{ route('admin.users.index') }}">
+        Daftar User & Role
+    </a>
+    <a href="{{ route('admin.users.create') }}">
+        Tambah User Baru
+    </a>
+@endif
+\end{lstlisting}
+
+\subsection{CRUD User pada Tema Project KMID}
+CRUD user diimplementasikan pada \texttt{UserController}. Aksi index mengambil
+relasi role, profil, dan aplikasi pendaftaran, menyediakan pencarian/filter,
+serta pagination sepuluh data. Aksi create menampilkan form. Aksi store
+memvalidasi input dan menyimpan user, profil akademik, serta aplikasi
+rekrutmen (jika divisi dipilih) dalam transaksi database.
+
+\begin{lstlisting}[caption={Validasi dan pembuatan user}]
+$validated = $request->validate([
+    'name' => ['required', 'string', 'max:255'],
+    'email' => ['required', 'string', 'email', 'max:255',
+        'unique:users,email'],
+    'password' => ['required', 'string', 'min:6', 'confirmed'],
+    'role_id' => ['required', 'exists:roles,id'],
+    'nim' => ['required', 'string', 'max:50',
+        'unique:user_profiles,nim'],
+]);
+
+$role = Role::findOrFail($validated['role_id']);
+
+DB::transaction(function () use ($validated, $role) {
+    $user = User::create([
+        'name' => $validated['name'],
+        'email' => $validated['email'],
+        'password' => Hash::make($validated['password']),
+        'role_id' => $validated['role_id'],
+        'level' => $this->levelForRole($role),
+    ]);
+
+    // Profil akademik dan aplikasi disimpan dalam transaksi yang sama.
+});
+\end{lstlisting}
+
+Aksi show menampilkan detail user, edit menampilkan form pembaruan, dan update
+memvalidasi data serta menyimpan perubahan akun/profil. Password hanya
+diperbarui jika input password baru diisi. Aksi destroy menghapus profil,
+aplikasi terkait, dan akun dalam transaksi. View berada pada
+\texttt{resources/views/admin/users/}; form menggunakan token CSRF untuk
+request yang mengubah data.
+
+\subsection{Pengujian}
+Pengujian feature menjalankan seluruh suite Laravel setelah perubahan.
+Hasilnya adalah 33 test lulus dengan 145 assertion. Cakupan yang berhubungan
+langsung dengan praktikum meliputi:
+
+\begin{center}
+\begin{tabular}{p{0.43\textwidth}p{0.46\textwidth}}
+    \toprule
+    \textbf{Skenario} & \textbf{Hasil yang diharapkan}\\
+    \midrule
+    Guest membuka dashboard admin & Dialihkan ke halaman login\\
+    User biasa membuka dashboard atau daftar user & Ditolak dengan HTTP 403\\
+    Admin membuka daftar dan form user & Halaman CRUD berhasil ditampilkan\\
+    Admin membuat user dengan role user & Data tersimpan dengan level user\\
+    Admin mengubah role user menjadi admin & Level akun diperbarui menjadi admin\\
+    Registrasi menyertakan input level admin & Akun baru tetap berlevel user\\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+Hasil tersebut menunjukkan bahwa pemeriksaan navbar dan perlindungan URL
+berjalan bersama. Pengguna biasa tidak mendapat akses ke daftar user meskipun
+mengetahui alamat endpoint, sedangkan admin tetap dapat mengelola akun dan
+data terkait.
+
+\section{Bab 4: Kesimpulan}
+Middleware memisahkan pemeriksaan login dari pemeriksaan izin. Implementasi
+praktikum melengkapi CRUD user KMID yang sudah tersedia dengan kolom
+\texttt{level}, menyelaraskan level dengan role, dan melindungi seluruh route
+admin menggunakan \texttt{auth} serta middleware \texttt{admin}. Menu
+manajemen user juga hanya ditampilkan kepada admin, tetapi keamanan utama
+tetap berada pada pemeriksaan server.
+
+Pengujian membuktikan bahwa guest diarahkan ke login, user biasa ditolak ketika
+membuka dashboard maupun daftar user, dan admin dapat menggunakan CRUD.
+Dengan demikian, tujuan perlindungan akses pada modul middleware dan tugas
+praktikum telah diterapkan pada tema pengelolaan komunitas programmer KMID.
+
+\renewcommand{\refname}{Daftar Pustaka}
+\begin{thebibliography}{9}
+\bibitem{modul}
+D. N. Pratomo, \textit{Panduan Praktikum Pemrograman Web 2 -- TRPL},
+Bab VIII: Middleware, 2021, hlm. 55--58.
+
+\bibitem{laravelMiddleware}
+Laravel, ``Middleware,'' \textit{Laravel 13.x Documentation}.
+\url{https://laravel.com/docs/13.x/middleware}. Diakses 16 November 2026.
+
+\bibitem{laravelAuthentication}
+Laravel, ``Authentication,'' \textit{Laravel 13.x Documentation}.
+\url{https://laravel.com/docs/13.x/authentication}. Diakses 16 November 2026.
+
+\bibitem{laravelAuthorization}
+Laravel, ``Authorization,'' \textit{Laravel 13.x Documentation}.
+\url{https://laravel.com/docs/13.x/authorization}. Diakses 16 November 2026.
+
+\bibitem{owasp}
+OWASP Foundation, ``Authorization Cheat Sheet,'' \textit{OWASP Cheat Sheet
+Series}. \url{https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html}.
+Diakses 16 November 2026.
+\end{thebibliography}
+
+\end{document}

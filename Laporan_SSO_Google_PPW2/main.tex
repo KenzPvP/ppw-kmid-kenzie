@@ -1,0 +1,387 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[bahasa]{babel}
+\usepackage{geometry}
+\geometry{a4paper,left=3cm,right=2.5cm,top=3cm,bottom=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={Laporan Praktikum Login SSO Google, Email, Notification, dan Queue},
+    pdfauthor={Kenzie Ahmad Haidar}
+}
+
+\definecolor{codebg}{HTML}{F7F8FA}
+\definecolor{codeblue}{HTML}{174EA6}
+\definecolor{codegreen}{HTML}{26734D}
+\definecolor{codegray}{HTML}{667085}
+
+\lstset{
+    language=PHP,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegray}\itshape,
+    stringstyle=\color{codegreen},
+    frame=single,
+    rulecolor=\color{black!15},
+    numbers=left,
+    numberstyle=\tiny\color{codegray},
+    numbersep=7pt,
+    xleftmargin=0.6cm,
+    xrightmargin=0.15cm,
+    breaklines=true,
+    breakatwhitespace=false,
+    postbreak=\mbox{\textcolor{codegray}{$\hookrightarrow$}\space},
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    columns=fullflexible,
+    captionpos=b
+}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\setlength{\emergencystretch}{3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Laporan Praktikum PPW 2}
+\fancyhead[R]{\small Login SSO Google, Email, Notification, dan Queue}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+
+% ==================== HALAMAN SAMPUL ====================
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+    \includegraphics[width=3.5cm]{lambang_ugm.png}
+    \vspace{0.8cm}
+
+    {\Large\bfseries LAPORAN PRAKTIKUM\\[0.35em]
+    PRAKTIKUM PEMROGRAMAN WEB 2\par}
+    \vspace{0.45cm}
+    {\large\bfseries Login SSO Google, Email, Notification, dan Queue\par}
+    \vspace{0.7cm}
+    \rule{10cm}{0.8pt}
+    \vspace{1.1cm}
+
+    {\large Disusun Oleh:\par}
+    \vspace{0.5cm}
+    \begin{tabular}{ll}
+        \textbf{Nama Mahasiswa} & : Kenzie Ahmad Haidar\\[0.35em]
+        \textbf{NIM} & : 25/566597/SV/27101\\[0.35em]
+        \textbf{Kelas} & : A2
+    \end{tabular}
+
+    \vspace{1cm}
+    {\large Dosen Pengampu:\par}
+    \vspace{0.35cm}
+    {\large Dinar Nugroho Pratomo, S.Kom., M.IM., M.Cs.\par}
+
+    \vfill
+    {\large PROGRAM STUDI TEKNOLOGI REKAYASA PERANGKAT LUNAK\\
+    SEKOLAH VOKASI\\
+    UNIVERSITAS GADJAH MADA\\[0.4em]
+    2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ==================== BAB 1 ====================
+\section{Bab 1: Pendahuluan}
+
+\subsection{Latar Belakang}
+Pada aplikasi web modern, proses autentikasi pengguna tidak lagi hanya bergantung pada kombinasi email dan kata sandi yang disimpan secara lokal di basis data aplikasi. Metode konvensional tersebut menuntut pengguna untuk mengingat banyak kredensial pada setiap layanan yang berbeda. Konsep \textit{Single Sign-On} (SSO) hadir sebagai solusi agar pengguna cukup melakukan autentikasi satu kali melalui penyedia identitas tepercaya, seperti Google, sehingga dapat langsung mengakses berbagai aplikasi tanpa perlu membuat kata sandi baru \cite{modul,googleOAuth}.
+
+Selain kemudahan autentikasi, sistem web juga memerlukan mekanisme komunikasi asinkron untuk menjaga pengalaman pengguna tetap responsif. Pada proyek \code{ppw2pertemuan5} yang bertema portal penerimaan member organisasi Komunitas Programmer KMID UGM, calon anggota yang baru pertama kali masuk menggunakan akun Google kampus (\code{@mail.ugm.ac.id}) perlu menerima email selamat datang, sementara admin komunitas perlu mendapatkan notifikasi pendaftar baru melalui jalur email maupun basis data \cite{modul,laravelNotifications}. Pengiriman email setiap kali terjadi aktivitas login juga penting sebagai lapisan keamanan informasi bagi pengguna. Apabila seluruh proses pengiriman email dan notifikasi dijalankan secara sinkron di dalam siklus \textit{request-response}, pengguna harus menunggu server SMTP selesai merespons. Dengan memanfaatkan Laravel Queue dan \textit{worker} di latar belakang, aplikasi dapat merespons dengan cepat sementara tugas pengiriman diproses melalui antrean basis data \cite{laravelQueues}.
+
+\subsection{Tujuan Praktikum}
+Adapun tujuan dari pelaksanaan praktikum ini adalah sebagai berikut:
+\begin{enumerate}[leftmargin=2em]
+    \item Memahami konsep \textit{Single Sign-On} (SSO) dan protokol OAuth 2.0 menggunakan akun Google.
+    \item Mengonfigurasi kredensial OAuth 2.0 pada Google Cloud Console serta mengintegrasikannya ke dalam proyek Laravel 13 menggunakan paket Laravel Socialite.
+    \item Menerapkan pembatasan domain login khusus email kampus (\code{@mail.ugm.ac.id}) menggunakan parameter \code{hd} pada \code{redirect()} dan validasi \code{str_ends_with()} pada \code{callback()}.
+    \item Membuat serta mengirimkan email terstruktur menggunakan \textit{Mailable} berbasis Markdown (\code{SelamatDatangMail}) dan \textit{Mailable} berbasis antrean untuk setiap aktivitas login (\code{LoginBaruMail}).
+    \item Menerapkan \textit{Notification} multi-kanal (\code{mail} dan \code{database}) bagi admin beserta indikator \textit{badge} jumlah notifikasi belum dibaca dan tombol ``Tandai semua dibaca'' pada navbar admin.
+    \item Menguji alur autentikasi Google SSO, antrean (\textit{queue}), notifikasi, dan rendering email secara otomatis menggunakan \code{Socialite::fake()}, \code{Queue::fake()}, \code{Mail::fake()}, dan \code{Notification::fake()}.
+\end{enumerate}
+
+% ==================== BAB 2 ====================
+\section{Bab 2: Dasar Teori}
+
+\subsection{Single Sign-On (SSO) dan OAuth 2.0}
+\textit{Single Sign-On} (SSO) adalah mekanisme kontrol akses terpusat yang memungkinkan pengguna melakukan login sekali pada satu penyedia identitas (\textit{identity provider}) dan memperoleh akses ke aplikasi lain tanpa membuat akun atau kata sandi terpisah \cite{modul}. Di balik tombol ``Login dengan Google'', protokol yang digunakan adalah \textbf{OAuth 2.0} yang dipadukan dengan lapisan identitas \textbf{OpenID Connect} \cite{googleOAuth}. Aplikasi web tidak pernah menerima atau menyimpan kata sandi akun Google milik pengguna; aplikasi hanya menerima \textit{authorization code} yang ditukar di sisi server menjadi data profil pengguna (ID unik Google, nama, email, dan URL foto profil) setelah pengguna memberikan izin pada layar persetujuan (\textit{consent screen}) \cite{modul,googleOAuth}.
+
+Pada ekosistem Laravel, integrasi OAuth 2.0 disederhanakan melalui paket resmi \textbf{Laravel Socialite} \cite{laravelSocialite}. Socialite menyediakan dua metode utama dalam alur autentikasi:
+\begin{itemize}[leftmargin=2em]
+    \item \code{Socialite::driver('google')->redirect()} untuk mengarahkan browser pengguna menuju halaman autentikasi Google (dapat ditambahkan parameter tambahan seperti \code{hd} melalui \code{->with(['hd' => 'mail.ugm.ac.id'])}).
+    \item \code{Socialite::driver('google')->user()} pada rute \textit{callback} untuk menukar kode otorisasi menjadi objek data pengguna terautentikasi \cite{modul,laravelSocialite}.
+\end{itemize}
+
+\subsection{Email dan Markdown Mailable}
+Laravel menyediakan abstraksi kelas \code{Mailable} untuk merepresentasikan setiap jenis email yang dikirim oleh aplikasi \cite{laravelMail}. Setiap kelas \code{Mailable} memisahkan konfigurasi pengirim/subjek pada metode \code{envelope()}, penentuan konten/template pada metode \code{content()}, serta lampiran pada metode \code{attachments()}. Konfigurasi transport SMTP diatur terpusat melalui berkas \code{.env} (seperti \code{MAIL_MAILER}, \code{MAIL_HOST}, dan \code{MAIL_PORT}) sehingga kredensial server email tidak ditulis langsung di dalam kode sumber \cite{modul,laravelMail}.
+
+Selain view HTML Blade biasa, Laravel mendukung \textbf{Markdown Mailable} melalui opsi perintah \code{php artisan make:mail NamaMail --markdown=view} \cite{laravelMail}. Dengan komponen bawaan seperti \code{<x-mail::message>}, \code{<x-mail::panel>}, dan \code{<x-mail::button>}, Laravel secara otomatis menghasilkan email HTML yang responsif lengkap dengan CSS \textit{inline} serta versi \textit{plain-text} sebagai cadangan untuk berbagai klien email \cite{laravelMail}. Untuk kebutuhan pengujian lokal tanpa mengirim email sungguhan, digunakan alat penangkap email seperti \textbf{Mailpit} pada port SMTP lokal \cite{modul,mailpit}.
+
+\subsection{Notification Multi-Kanal}
+Fitur \textit{Notification} di Laravel digunakan untuk mengirimkan pemberitahuan singkat atas suatu peristiwa melalui beberapa saluran (\textit{channel}) sekaligus, misalnya \code{mail} (email) dan \code{database} (disimpan ke tabel \code{notifications} dalam format JSON) \cite{modul,laravelNotifications}. Metode \code{via(\$notifiable)} menentukan daftar kanal yang aktif, metode \code{toMail()} menyusun pesan email menggunakan \code{MailMessage}, sedangkan metode \code{toArray()} membentuk payload JSON yang disimpan di kolom \code{data} pada tabel \code{notifications}. Notifikasi yang tersimpan di basis data dapat langsung diakses melalui trait \code{Notifiable} pada model \code{User}, seperti \code{\$user->notifications} dan \code{\$user->unreadNotifications}, lalu ditandai telah dibaca menggunakan \code{markAsRead()} \cite{laravelNotifications}.
+
+\subsection{Queue (Antrean Latar Belakang)}
+Pengiriman email melalui jaringan SMTP memerlukan waktu tunggu untuk negosiasi koneksi dengan server email. Jika dilakukan secara sinkron, halaman web akan terasa lambat bagi pengguna. Laravel \textbf{Queue} menyelesaikan masalah ini dengan membungkus tugas berat ke dalam kelas \textit{Job} atau mengantrekan \textit{Mailable}/\textit{Notification} yang mengimplementasikan antarmuka \code{ShouldQueue} \cite{modul,laravelQueues}. Saat \code{QUEUE_CONNECTION=database} diaktifkan, tugas disimpan terlebih dahulu ke tabel \code{jobs}, kemudian dieksekusi di latar belakang oleh proses \textit{queue worker} melalui perintah \code{php artisan queue:work} \cite{modul,laravelQueues}.
+
+% ==================== BAB 3 ====================
+\section{Bab 3: Hasil dan Pembahasan}
+
+\subsection{Adaptasi Tema Proyek dan Penyelesaian Langkah Praktikum (Tugas 1)}
+Proyek \code{C:\laragon\www\ppw2pertemuan5} merupakan portal penerimaan member organisasi \textbf{Komunitas Programmer KMID UGM} yang dibangun menggunakan Laravel 13.32.0 (PHP 8.3.30) dengan sistem manajemen user, role (\code{superadmin}, \code{admin}, \code{user}), level akses (\code{admin}, \code{user}), dan modul rekrutmen anggota. Pada kondisi awal, langkah praktikum telah dikerjakan sampai Langkah 4 (konfigurasi Google Cloud Client, \code{.env}, \code{config/services.php}, serta migrasi kolom Google dan tabel \code{notifications}).
+
+Dalam penyesuaian dengan struktur proyek KMID, ditemukan bahwa migrasi \code{tambah_kolom_google_ke_users_table} menambahkan kolom string \code{role} yang bertabrakan dengan relasi Eloquent \code{User::role()} (\code{BelongsTo(Role::class)}). Oleh karena itu, ditambahkan migrasi \code{2026_12_01_000001_drop_duplicate_role_column_from_users_table.php} untuk menghapus kolom duplikat \code{role} dan mempertahankan kolom \code{role_id} serta \code{level}. Selanjutnya pada model \code{App\Models\User}, atribut \code{#[Fillable]} disesuaikan dan metode bantu \code{isAdmin()} diarahkan untuk memeriksa \code{level === 'admin'} atau nama relasi role \code{admin}/\code{superadmin}:
+
+\begin{lstlisting}[caption={Penyesuaian Fillable dan isAdmin() pada app/Models/User.php}]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'role_id', 'level', 'email_verified_at'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    public function isAdmin(): bool
+    {
+        return $this->level === 'admin'
+            || in_array($this->role?->name, ['admin', 'superadmin'], true);
+    }
+}
+\end{lstlisting}
+
+Pada Langkah 6, berkas \code{database/seeders/DatabaseSeeder.php} diperbarui agar selain menjalankan \code{MemberSeeder} (ketika data awal belum ada), seeder juga memastikan akun admin \code{admin@ssologin.test} tersedia untuk menerima notifikasi pendaftaran member baru. Pada Langkah 8 dan 9, dibuat kelas \code{App\Notifications\UserBaruNotification} (mengimplementasikan \code{ShouldQueue} dengan kanal \code{['mail', 'database']}) serta job \code{App\Jobs\KirimEmailSelamatDatang} (\code{\$tries = 3}) yang memanggil pengiriman \code{SelamatDatangMail}.
+
+\begin{lstlisting}[caption={Job KirimEmailSelamatDatang pada app/Jobs/KirimEmailSelamatDatang.php}]
+class KirimEmailSelamatDatang implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public function __construct(public User $user)
+    {
+    }
+
+    public function handle(): void
+    {
+        Mail::to($this->user->email)->send(new SelamatDatangMail($this->user));
+    }
+}
+\end{lstlisting}
+
+Pada Langkah 10--12, rute autentikasi Google (\code{/auth/google} dan \code{/auth/google/callback}) ditambahkan ke kelompok middleware \code{guest} di \code{routes/web.php}, sedangkan rute \code{/dashboard} dan \code{/notifikasi/baca-semua} ditempatkan di middleware \code{auth}. Halaman \code{resources/views/auth/login.blade.php} dilengkapi tombol ``Login dengan Google (\code{@mail.ugm.ac.id})'' serta tampilan pesan error/sukses, dan halaman \code{resources/views/dashboard.blade.php} dibuat untuk menampilkan profil Google user beserta daftar notifikasi.
+
+\begin{center}
+\fbox{\begin{minipage}{0.94\textwidth}
+\small
+\textbf{Catatan Verifikasi \& Lampiran Screenshot (Tugas 1):}\\
+Seluruh alur telah diverifikasi melalui pengujian otomatis (\code{php artisan test}: 49 test lulus, 211 assertions) dengan konfigurasi \code{MAIL_HOST=127.0.0.1} dan \code{MAIL_PORT=1026} (Mailpit) serta \code{QUEUE_CONNECTION=database}. Untuk lampiran visual akhir pada sesi lokal, jalankan \code{php artisan serve --host=localhost --port=8000}, \code{php artisan queue:work}, dan Mailpit, lalu sisipkan tangkapan layar halaman \code{/dashboard}, terminal \code{queue:work}, serta kotak masuk Mailpit pada bagian ini sebelum kompilasi akhir di Overleaf.
+\end{minipage}}
+\end{center}
+
+\subsection{Pembatasan Login Khusus Email Kampus UGM (Tugas 2)}
+Untuk membatasi agar hanya civitas akademika Universitas Gadjah Mada dengan domain \code{@mail.ugm.ac.id} yang dapat masuk menggunakan Google SSO, dilakukan dua lapisan penjagaan pada \code{App\Http\Controllers\GoogleController}:
+\begin{enumerate}[leftmargin=2em]
+    \item Pada metode \code{redirect()}, ditambahkan \code{->with(['hd' => 'mail.ugm.ac.id'])} (\textit{hosted domain} hint) agar antarmuka pemilih akun Google memprioritaskan akun domain \code{mail.ugm.ac.id}.
+    \item Karena parameter \code{hd} hanya bersifat petunjuk antarmuka (\textit{UI hint}), validasi sisi server wajib dilakukan di metode \code{callback()} menggunakan fungsi PHP \code{str_ends_with()}. Jika alamat email Google tidak berakhiran \code{@mail.ugm.ac.id}, pengguna ditolak dan diarahkan kembali ke halaman login dengan pesan galat.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Pembatasan domain kampus pada GoogleController.php}]
+public function redirect(): RedirectResponse
+{
+    return Socialite::driver('google')
+        ->with(['hd' => 'mail.ugm.ac.id'])
+        ->redirect();
+}
+
+public function callback(Request $request): RedirectResponse
+{
+    try {
+        $googleUser = Socialite::driver('google')->user();
+    } catch (\Throwable $e) {
+        return redirect()->route('login')
+            ->with('error', 'Login dengan Google gagal atau dibatalkan. Silakan coba lagi.');
+    }
+
+    $email = strtolower((string) $googleUser->getEmail());
+
+    if (! str_ends_with($email, '@mail.ugm.ac.id')) {
+        return redirect()->route('login')
+            ->with('error', 'Akses ditolak. Hanya email kampus (@mail.ugm.ac.id) yang diizinkan untuk masuk.');
+    }
+    // ... proses pencarian/pembuatan user dan login
+}
+\end{lstlisting}
+
+\subsection{Mailable LoginBaruMail via Queue untuk Setiap Login (Tugas 3)}
+Berbeda dengan \code{SelamatDatangMail} yang hanya dikirim saat pengguna pertama kali mendaftar, \code{App\Mail\LoginBaruMail} dibuat untuk dikirimkan melalui antrean (\code{implements ShouldQueue}) \textbf{setiap kali} pengguna berhasil login melalui Google SSO, baik pengguna baru maupun pengguna lama. Konstruktor \code{LoginBaruMail} menerima objek \code{User}, string \code{\$waktuLogin}, dan string \code{\$ipAddress} yang diambil dari \code{\$request->ip()}.
+
+\begin{lstlisting}[caption={Kelas Mailable LoginBaruMail pada app/Mail/LoginBaruMail.php}]
+class LoginBaruMail extends Mailable implements ShouldQueue
+{
+    use Queueable, SerializesModels;
+
+    public function __construct(
+        public User $user,
+        public string $waktuLogin,
+        public string $ipAddress,
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            subject: 'Aktivitas Login Baru di '.config('app.name'),
+        );
+    }
+
+    public function content(): Content
+    {
+        return new Content(
+            markdown: 'emails.login-baru',
+            with: [
+                'user' => $this->user,
+                'waktuLogin' => $this->waktuLogin,
+                'ipAddress' => $this->ipAddress,
+            ],
+        );
+    }
+}
+\end{lstlisting}
+
+Pada \code{GoogleController::callback()}, tepat setelah proses \code{Auth::login()} dan regenerasi sesi, \code{LoginBaruMail} dimasukkan ke antrean menggunakan \code{Mail::to(\$user->email)->queue(...)} dengan menyertakan waktu login terkini dan alamat IP permintaan (\code{\$request->ip() ?? '127.0.0.1'}).
+
+\begin{lstlisting}[caption={Pengiriman LoginBaruMail via queue pada GoogleController.php}]
+Mail::to($user->email)->queue(new LoginBaruMail(
+    user: $user,
+    waktuLogin: now()->format('d M Y H:i:s'),
+    ipAddress: $request->ip() ?? '127.0.0.1',
+));
+\end{lstlisting}
+
+\subsection{Badge Notifikasi dan Tombol ``Tandai semua dibaca'' pada Navbar Admin (Tugas 4)}
+Agar admin dapat langsung mengetahui adanya pendaftar atau calon member baru tanpa harus membuka tabel basis data, pada navbar atas (\textit{topbar}) di tata letak \code{resources/views/layouts/admin.blade.php} dan \code{resources/views/dashboard.blade.php} ditambahkan komponen notifikasi khusus ketika \code{auth()->user()->isAdmin()} bernilai \code{true}. Komponen ini menampilkan ikon lonceng, \textit{badge} jumlah notifikasi yang belum dibaca dari \code{unreadNotifications()->count()}, serta formulir tombol \textbf{Tandai semua dibaca} yang mengirimkan permintaan \code{POST} ke rute \code{notifikasi.baca} (\code{DashboardController::bacaSemua}).
+
+\begin{lstlisting}[language=HTML,caption={Potongan navbar notifikasi admin pada layouts/admin.blade.php}]
+@if(auth()->user()->isAdmin())
+    @php($unreadCount = auth()->user()->unreadNotifications()->count())
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Notifikasi</span>
+            <span class="inline-flex min-w-[1.25rem] items-center justify-center rounded-full {{ $unreadCount > 0 ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700' }} px-1.5 py-0.5 text-[11px] font-bold">
+                {{ $unreadCount }}
+            </span>
+        </a>
+        @if($unreadCount > 0)
+            <form method="POST" action="{{ route('notifikasi.baca') }}">
+                @csrf
+                <button type="submit" class="rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    Tandai semua dibaca
+                </button>
+            </form>
+        @endif
+    </div>
+@endif
+\end{lstlisting}
+
+Saat tombol ditekan, metode \code{DashboardController::bacaSemua()} memanggil \code{\$request->user()->unreadNotifications->markAsRead()} sehingga kolom \code{read_at} pada tabel \code{notifications} terisi dan angka \textit{badge} pada navbar admin otomatis berubah menjadi \code{0}.
+
+\subsection{Konversi SelamatDatangMail ke Format Markdown Mailable dan Perbandingan Tampilan (Tugas 5)}
+Pada langkah modul awal, email selamat datang dibuat menggunakan template HTML Blade manual. Pada Tugas 5, \code{App\Mail\SelamatDatangMail} diubah menjadi \textbf{Markdown Mailable} dengan mengarahkan metode \code{content()} ke properti \code{markdown: 'emails.selamat-datang'} serta memanfaatkan komponen \code{<x-mail::message>}, \code{<x-mail::panel>}, dan \code{<x-mail::button>} pada \code{resources/views/emails/selamat-datang.blade.php}.
+
+\begin{lstlisting}[caption={SelamatDatangMail menggunakan Markdown pada app/Mail/SelamatDatangMail.php}]
+public function envelope(): Envelope
+{
+    return new Envelope(
+        subject: 'Selamat Datang di Portal Penerimaan Member '.config('app.name'),
+    );
+}
+
+public function content(): Content
+{
+    return new Content(
+        markdown: 'emails.selamat-datang',
+        with: [
+            'user' => $this->user,
+        ],
+    );
+}
+\end{lstlisting}
+
+\begin{table}[h!]
+\centering
+\caption{Perbandingan Tampilan Email HTML Blade Biasa dan Markdown Mailable}
+\begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+\toprule
+Aspek Pembanding & HTML Blade Manual (\code{view}) & Markdown Mailable (\code{markdown}) \\
+\midrule
+Struktur Penulisan & Menulis tag HTML lengkap (\code{<html>}, \code{<body>}, CSS inline manual). & Ringkas dengan sintaks Markdown dan komponen \code{<x-mail::*>}. \\
+Tata Letak Visual & Polos rata kiri tanpa kartu pembungkus khusus kecuali diatur manual. & Otomatis memiliki header aplikasi, kartu putih terpusat, panel sorotan, tombol CTA, dan footer hak cipta. \\
+Kompatibilitas Klien Email & Bergantung pada konsistensi CSS inline yang ditulis sendiri. & Laravel mengompilasi tema CSS inline yang teruji responsif serta menyediakan versi \textit{plain-text} otomatis. \\
+Kemudahan Pemeliharaan & Perubahan gaya perlu mengedit tiap berkas view email. & Cukup menggunakan komponen seragam yang konsisten di seluruh aplikasi. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hasil Pengujian Otomatis}
+Pengujian fitur diimplementasikan pada \code{tests/Feature/GoogleLoginTest.php} menggunakan \code{Socialite::fake()}, \code{Queue::fake()}, \code{Mail::fake()}, dan \code{Notification::fake()}. Seluruh rangkaian pengujian pada proyek (\code{php artisan test}) menghasilkan status lulus penuh sebanyak \textbf{49 test} dengan \textbf{211 assertions} tanpa kegagalan, mencakup validasi parameter \code{hd=mail.ugm.ac.id}, penolakan email non-UGM, pengiriman \code{KirimEmailSelamatDatang} dan \code{UserBaruNotification} khusus user baru, pengiriman \code{LoginBaruMail} via antrean pada setiap login, rendering Markdown \code{SelamatDatangMail}, serta fungsionalitas \textit{badge} dan tombol ``Tandai semua dibaca'' pada navbar admin.
+
+% ==================== BAB 4 ====================
+\section{Bab 4: Kesimpulan}
+Berdasarkan hasil implementasi dan pengujian yang telah dilakukan pada proyek portal penerimaan member organisasi KMID UGM (\code{ppw2pertemuan5}), dapat disimpulkan beberapa hal sebagai berikut:
+\begin{enumerate}[leftmargin=2em]
+    \item Integrasi \textit{Single Sign-On} (SSO) Google menggunakan Laravel Socialite berhasil diterapkan sehingga calon member dapat masuk tanpa membuat kata sandi baru, sekaligus menjaga kompatibilitas dengan skema \code{role_id} dan \code{level} yang sudah ada pada proyek.
+    \item Pembatasan domain kampus melalui parameter \code{->with(['hd' => 'mail.ugm.ac.id'])} pada \code{redirect()} dan validasi \code{str_ends_with()} pada \code{callback()} efektif memastikan hanya akun \code{@mail.ugm.ac.id} yang diizinkan masuk.
+    \item Penggunaan antrean (\code{Queue}) pada \code{KirimEmailSelamatDatang}, \code{UserBaruNotification}, dan \code{LoginBaruMail} membuat respons login tetap cepat karena pengiriman email dan pencatatan notifikasi dijalankan di latar belakang oleh \textit{queue worker}.
+    \item Penambahan \textit{badge} jumlah notifikasi belum dibaca dan tombol ``Tandai semua dibaca'' pada navbar admin memudahkan pengurus memantau pendaftar baru secara langsung.
+    \item Konversi \code{SelamatDatangMail} ke format Markdown Mailable menghasilkan tampilan email yang lebih rapi, konsisten, dan responsif dibandingkan template HTML Blade manual.
+\end{enumerate}
+
+% ==================== DAFTAR PUSTAKA ====================
+\begin{thebibliography}{9}
+
+\bibitem{modul}
+Pratomo, D. N. (2026). \textit{Panduan Praktikum Pemrograman Web Lanjut -- TRPL 2026: Bab XIII Login SSO Google, Email, Notification \& Queue}. Yogyakarta: Sekolah Vokasi Universitas Gadjah Mada.
+
+\bibitem{laravelSocialite}
+Laravel LLC. (2026). \textit{Laravel Socialite -- Official Documentation}. Diakses pada 1 Desember 2026, dari \url{https://laravel.com/docs/13.x/socialite}.
+
+\bibitem{googleOAuth}
+Google LLC. (2026). \textit{Using OAuth 2.0 for Web Server Applications -- Google Identity}. Diakses pada 1 Desember 2026, dari \url{https://developers.google.com/identity/protocols/oauth2/web-server}.
+
+\bibitem{laravelMail}
+Laravel LLC. (2026). \textit{Mail -- Laravel Documentation (Mailable \& Markdown Mailables)}. Diakses pada 1 Desember 2026, dari \url{https://laravel.com/docs/13.x/mail}.
+
+\bibitem{laravelNotifications}
+Laravel LLC. (2026). \textit{Notifications -- Laravel Documentation}. Diakses pada 1 Desember 2026, dari \url{https://laravel.com/docs/13.x/notifications}.
+
+\bibitem{laravelQueues}
+Laravel LLC. (2026). \textit{Queues -- Laravel Documentation}. Diakses pada 1 Desember 2026, dari \url{https://laravel.com/docs/13.x/queues}.
+
+\bibitem{mailpit}
+Axllent. (2026). \textit{Mailpit -- An email and SMTP testing tool with API for developers}. Diakses pada 1 Desember 2026, dari \url{https://mailpit.axllent.org/}.
+
+\end{thebibliography}
+
+\end{document}

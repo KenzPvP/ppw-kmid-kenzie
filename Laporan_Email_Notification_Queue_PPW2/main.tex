@@ -1,0 +1,449 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[bahasa]{babel}
+\usepackage{geometry}
+\geometry{a4paper,left=3cm,right=2.5cm,top=3cm,bottom=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={Laporan Praktikum Email, Notification, dan Queue},
+    pdfauthor={Kenzie Ahmad Haidar}
+}
+
+\definecolor{codebg}{HTML}{F7F8FA}
+\definecolor{codeblue}{HTML}{174EA6}
+\definecolor{codegreen}{HTML}{26734D}
+\definecolor{codegray}{HTML}{667085}
+\lstset{
+    language=PHP,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegray}\itshape,
+    stringstyle=\color{codegreen},
+    frame=single,
+    rulecolor=\color{black!15},
+    numbers=left,
+    numberstyle=\tiny\color{codegray},
+    numbersep=8pt,
+    breaklines=true,
+    breakatwhitespace=false,
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    columns=fullflexible,
+    captionpos=b
+}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Laporan Praktikum PPW 2}
+\fancyhead[R]{\small Email, Notification, dan Queue}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{0.8cm}
+    \includegraphics[width=3.5cm]{lambang_ugm.png}
+    \vspace{0.8cm}
+
+    {\Large\bfseries LAPORAN PRAKTIKUM\\[0.35em]
+    PRAKTIKUM PEMROGRAMAN WEB 2\par}
+    \vspace{0.45cm}
+    {\large\bfseries Email, notification, dan Queue\par}
+    \vspace{0.7cm}
+    \rule{10cm}{0.8pt}
+    \vspace{1.1cm}
+
+    {\large Disusun Oleh:\par}
+    \vspace{0.5cm}
+    \begin{tabular}{ll}
+        \textbf{Nama Mahasiswa} & : Kenzie Ahmad Haidar\\[0.35em]
+        \textbf{NIM} & : 25/566597/SV/27101\\[0.35em]
+        \textbf{Kelas} & : A2
+    \end{tabular}
+
+    \vspace{1cm}
+    {\large Dosen Pengampu:\par}
+    \vspace{0.35cm}
+    {\large Dinar Nugroho Pratomo, S.Kom., M.IM., M.Cs.\par}
+
+    \vfill
+    {\large PROGRAM STUDI TEKNOLOGI REKAYASA PERANGKAT LUNAK\\
+    SEKOLAH VOKASI\\
+    UNIVERSITAS GADJAH MADA\\[0.4em]
+    2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Bab 1: Pendahuluan}
+
+\subsection{Latar Belakang}
+Dalam aplikasi web, pengiriman email dapat digunakan untuk mengonfirmasi
+tindakan pengguna dan menyampaikan perubahan penting. Notifikasi juga dapat
+ditampilkan melalui beberapa kanal, misalnya email dan basis data. Apabila
+proses pengiriman dilakukan langsung ketika pengguna menunggu respons halaman,
+waktu tunggu dapat bertambah dan pengalaman penggunaan menjadi kurang baik.
+Laravel menyediakan Mailables untuk menyusun email, Notifications untuk
+mengirim pesan melalui berbagai kanal, dan Queue untuk menjalankan pekerjaan
+secara asinkron \cite{modul,laravelMail,laravelNotifications,laravelQueues}.
+
+Praktikum ini menerapkan materi tersebut pada project PPW2 Pertemuan 5 yang
+bertema sistem rekrutmen Komunitas Programmer KMID UGM. Alur rekrutmen
+dilengkapi dengan formulir lamaran dan unggah CV, email konfirmasi untuk
+pelamar, notifikasi admin, serta email ketika keputusan lamaran berubah
+menjadi Accepted atau Rejected. CV disimpan pada penyimpanan privat dan
+diakses melalui tautan bertanda tangan yang memiliki masa berlaku
+\cite{laravelUrls}.
+
+\subsection{Tujuan Praktikum}
+\begin{enumerate}[leftmargin=2em]
+    \item Memahami fungsi email, notifikasi, dan antrean pada aplikasi Laravel.
+    \item Mengirim email konfirmasi setelah pengguna melamar pada lowongan KMID.
+    \item Memberikan tautan unduhan CV yang terbatas dan aman.
+    \item Mengirim notifikasi lamaran baru kepada admin melalui email dan basis data.
+    \item Menampilkan notifikasi lamaran pada dashboard admin.
+    \item Mengirim email khusus ketika status lamaran menjadi Accepted atau Rejected.
+    \item Menguji alur serta menjalankan pekerjaan antrean menggunakan worker.
+\end{enumerate}
+
+\section{Bab 2: Dasar Teori}
+
+\subsection{Email dan Mailable}
+Email merupakan salah satu kanal komunikasi aplikasi untuk mengirim
+konfirmasi, pemberitahuan, atau informasi tindak lanjut. Laravel menggunakan
+kelas Mailable untuk mengatur subjek, isi, dan view pesan secara terstruktur.
+Pengaturan mailer dan transport, termasuk SMTP, dilakukan melalui konfigurasi
+aplikasi dan environment, sehingga alamat server dan kredensial tidak perlu
+ditulis langsung di source code \cite{modul,laravelMail}.
+
+Pada project ini, email dirender dari Blade view. Email konfirmasi berisi
+identitas kesempatan yang dilamar dan tautan unduh CV; email perubahan status
+menyampaikan hasil Accepted atau Rejected. Konfigurasi lokal menggunakan
+\code{MAIL_MAILER=log}, sehingga isi email masuk ke log aplikasi dan tidak
+mengirim ke layanan eksternal. Untuk mengirim melalui SMTP, pengelola perlu
+mengatur variabel \code{MAIL_MAILER}, \code{MAIL_HOST}, \code{MAIL_PORT},
+\code{MAIL_USERNAME}, \code{MAIL_PASSWORD}, dan alamat pengirim di file
+\code{.env}. Kredensial SMTP tidak disimpan di kode maupun laporan.
+
+\subsection{Notification dan Kanal Pengiriman}
+Notification memisahkan isi pemberitahuan dari tempat pemberitahuan itu
+disampaikan. Satu notifikasi dapat menentukan satu atau beberapa kanal melalui
+metode \code{via}. Laravel mendukung kanal email dan database; kanal database
+menyimpan payload notifikasi agar dapat dibaca kembali oleh aplikasi
+\cite{laravelNotifications}. Penerima yang menggunakan notifikasi database
+memerlukan tabel \code{notifications}.
+
+Project mengirim notifikasi lamaran baru kepada akun admin melalui kanal
+\code{mail} dan \code{database}. Admin dapat menerima email, sedangkan data
+yang tersimpan di basis data ditampilkan sebagai daftar notifikasi terbaru
+pada dashboard administrasi.
+
+\subsection{Queue dan Worker}
+Queue memindahkan pekerjaan yang tidak harus selesai dalam siklus request ke
+antrean. Aplikasi dapat memasukkan job ke antrean dan mengembalikan respons
+lebih cepat; worker kemudian mengambil dan menjalankan job tersebut. Driver
+database menyimpan pekerjaan yang belum diproses di tabel \code{jobs}. Worker
+dapat dijalankan melalui perintah \code{php artisan queue:work}; konfigurasi
+jumlah percobaan ulang digunakan untuk menangani kegagalan sementara
+\cite{modul,laravelQueues}.
+
+Pada implementasi ini, pengiriman email konfirmasi dibungkus dalam
+\code{SendApplicationMailJob} yang memiliki tiga percobaan. Notifikasi admin
+juga menggunakan antrean. Di lingkungan lokal, job perlu diproses dengan
+worker agar email dan notifikasi yang diantrikan tidak tertahan.
+
+\subsection{Tautan Bertanda Tangan}
+Dokumen CV berisi data pribadi sehingga tidak diletakkan pada direktori publik.
+Laravel dapat membuat URL bertanda tangan yang memuat signature untuk
+memverifikasi bahwa parameter URL tidak diubah. Tautan sementara juga dapat
+diberi waktu kedaluwarsa. Praktikum menggunakan mekanisme tersebut untuk
+membatasi akses unduhan CV kepada pemegang tautan yang sah dan berlaku
+\cite{laravelUrls}.
+
+\section{Bab 3: Hasil dan Pembahasan}
+
+\subsection{Gambaran Implementasi}
+Project sudah memiliki struktur data user, periode rekrutmen, kesempatan
+rekrutmen, dan lamaran. Implementasi menambahkan hubungan lamaran dengan
+kesempatan tertentu serta alur submit dan pengiriman pesan. Ringkasan bagian
+yang terkait praktikum disajikan pada Tabel~\ref{tab:berkas}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Berkas utama implementasi}
+    \label{tab:berkas}
+    \begin{tabular}{p{0.37\textwidth}p{0.53\textwidth}}
+        \toprule
+        \textbf{Berkas} & \textbf{Tanggung jawab} \\
+        \midrule
+        \code{routes/web.php} & Route submit lamaran dengan autentikasi dan route unduh CV dengan signature. \\
+        \code{ApplicationController.php} & Validasi lamaran, penyimpanan CV privat, penyimpanan data lamaran dan dokumen, serta dispatch job dan notifikasi. \\
+        \code{SendApplicationMailJob.php} & Mengambil lamaran dan menjalankan pengiriman email konfirmasi di antrean. \\
+        \code{ApplicationReceivedMail.php} & Menyusun email konfirmasi dan tautan unduhan CV sementara. \\
+        \code{NewApplicationNotification.php} & Notifikasi email dan database yang dikirim ke admin. \\
+        \code{UserController.php} & Menampilkan notifikasi pada dashboard dan mengantrekan email perubahan status. \\
+        \code{ApplicationStatusUpdatedMail.php} & Menyusun email Accepted atau Rejected. \\
+        \code{resources/views/emails/applications/} & Template Blade email konfirmasi dan perubahan status. \\
+        \code{database/migrations/} & Relasi lamaran dengan lowongan dan tabel notifikasi. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Form dan Proses Pengajuan Lamaran}
+Halaman \code{resources/views/recruitment-openings/index.blade.php}
+menampilkan form lamaran untuk pengguna yang sudah login. Form meminta CV
+berformat PDF dengan ukuran maksimum 2 MB dan menerima surat motivasi
+opsional. Route POST menggunakan middleware \code{auth}. Controller
+memvalidasi berkas, memastikan periode rekrutmen berstatus open, mencegah
+lamaran kedua oleh pengguna yang sama pada periode yang sama, lalu menyimpan
+CV di disk privat \code{local}.
+
+\begin{lstlisting}[caption={Route submit lamaran dan unduh CV}]
+Route::post('/rekrutmen/{opening}/lamar', [ApplicationController::class, 'store'])
+    ->middleware('auth')
+    ->name('applications.store');
+
+Route::get('/lamaran/cv/{document}', [ApplicationController::class, 'downloadCv'])
+    ->middleware('signed')
+    ->name('applications.cv.download');
+\end{lstlisting}
+
+CV disimpan terpisah dari direktori publik. Setelah data lamaran dan dokumen
+berhasil disimpan dalam transaksi, job konfirmasi serta notifikasi admin
+dikirim setelah transaksi selesai. Jika penyimpanan data gagal, file CV yang
+sudah terlanjur disimpan dibersihkan kembali. Cuplikan berikut menunjukkan
+validasi dan penyimpanan berkasnya.
+
+\begin{lstlisting}[caption={Validasi dan penyimpanan CV privat}]
+$validated = $request->validate([
+    'cv' => ['required', 'file', 'mimes:pdf', 'max:2048'],
+    'motivation_letter' => ['nullable', 'string', 'max:5000'],
+]);
+
+abort_unless($opening->recruitmentPeriod?->status === 'open', 403);
+
+$disk = Storage::disk('local');
+$cvPath = $disk->putFile('application-cvs', $validated['cv']);
+\end{lstlisting}
+
+\subsection{Email Konfirmasi Pelamar dan Tautan CV}
+Job \code{SendApplicationMailJob} memuat data lamaran, mengambil dokumen CV,
+kemudian mengirim \code{ApplicationReceivedMail} kepada alamat email pelamar.
+Job memiliki \code{tries = 3} agar dapat dicoba kembali jika terjadi kegagalan
+sementara. Mailable menentukan subjek dan view Blade. URL unduhan CV
+ditandatangani dan berlaku selama tiga hari.
+
+\begin{lstlisting}[caption={Job mengirim email konfirmasi}]
+class SendApplicationMailJob implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public function __construct(public int $applicationId) {}
+
+    public function handle(): void
+    {
+        $application = Application::query()
+            ->with(['user', 'recruitmentOpening'])
+            ->findOrFail($this->applicationId);
+
+        $cvDocument = $application->documents()
+            ->where('document_type', 'cv')
+            ->firstOrFail();
+
+        Mail::to($application->user->email)
+            ->send(new ApplicationReceivedMail($application, $cvDocument));
+    }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Membuat URL unduhan CV bertanda tangan}]
+'cvDownloadUrl' => URL::temporarySignedRoute(
+    'applications.cv.download',
+    now()->addDays(3),
+    ['document' => $this->cvDocument->id],
+),
+\end{lstlisting}
+
+Endpoint unduh memeriksa signature melalui middleware \code{signed}, memastikan
+dokumen bertipe CV, lalu mengirim file dari disk privat. Dengan demikian, CV
+tidak disajikan menggunakan URL file publik yang dapat ditebak.
+
+\subsection{Notifikasi Email dan Database untuk Admin}
+Kelas \code{NewApplicationNotification} mengimplementasikan
+\code{ShouldQueue} serta menyediakan kanal \code{mail} dan \code{database}.
+Konten database memuat ID lamaran dan dokumen, nama serta email pelamar,
+judul kesempatan, dan teks ringkas. Notifikasi diarahkan kepada pengguna
+dengan level admin dan role admin atau superadmin.
+
+\begin{lstlisting}[caption={Kanal notifikasi lamaran baru}]
+class NewApplicationNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function via(object $notifiable): array
+    {
+        return ['mail', 'database'];
+    }
+
+    public function toDatabase(object $notifiable): array
+    {
+        return [
+            'application_id' => $this->applicationId,
+            'document_id' => $this->documentId,
+            'applicant_name' => $this->applicantName,
+            'applicant_email' => $this->applicantEmail,
+            'opening_title' => $this->openingTitle,
+            'message' => $this->applicantName.' melamar untuk '.$this->openingTitle.'.',
+        ];
+    }
+}
+\end{lstlisting}
+
+Migration \code{2026_11_24_061658_create_notifications_table.php}
+membuat tabel standar notifikasi dengan ID UUID, kolom polymorphic penerima,
+payload JSON/text, waktu baca, dan timestamps. Pada dashboard
+\code{resources/views/admin/users/index.blade.php}, controller mengambil
+sepuluh notifikasi terbaru milik admin. Tautan CV dashboard dibuat kembali
+dengan masa berlaku 30 menit agar tautan lama tidak terus digunakan.
+
+\subsection{Email Perubahan Status Accepted atau Rejected}
+Ketika administrator memperbarui status lamaran, \code{UserController}
+memeriksa apakah status yang tersimpan adalah \code{accepted} atau
+\code{rejected}. Jika iya, controller mengantrekan
+\code{ApplicationStatusUpdatedMail}. Isi email menyesuaikan status; penerimaan
+menyertakan informasi langkah berikutnya, sedangkan penolakan menyampaikan
+apresiasi kepada pelamar. Email tidak dikirim ulang hanya karena data user
+diedit tanpa perubahan status.
+
+\begin{lstlisting}[caption={Mengantrekan email untuk hasil seleksi}]
+private function queueApplicationStatusEmail(Application $application): void
+{
+    if (! in_array($application->status, ['accepted', 'rejected'], true)) {
+        return;
+    }
+
+    $application->loadMissing(['user', 'recruitmentOpening']);
+
+    Mail::to($application->user->email)
+        ->queue(new ApplicationStatusUpdatedMail($application));
+}
+\end{lstlisting}
+
+\subsection{Konfigurasi dan Menjalankan Antrean}
+Project menggunakan \code{QUEUE_CONNECTION=database} dan telah memiliki tabel
+\code{jobs}. Mailer lokal menggunakan \code{MAIL_MAILER=log}, bukan server
+SMTP sungguhan. Agar aplikasi mengirim email melalui penyedia SMTP, sesuaikan
+environment lokal tanpa memasukkan kredensial ke repository. Contoh variabel
+yang perlu diatur:
+
+\begin{lstlisting}[language=bash,caption={Variabel konfigurasi lokal, bukan kredensial nyata}]
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=host-smtp-penyedia
+MAIL_PORT=587
+MAIL_USERNAME=username-dari-penyedia
+MAIL_PASSWORD=password-dari-penyedia
+MAIL_FROM_ADDRESS=alamat-terverifikasi@example.com
+MAIL_FROM_NAME="${APP_NAME}"
+QUEUE_CONNECTION=database
+\end{lstlisting}
+
+Setelah mengatur environment dan menjalankan migration, worker dijalankan
+secara terpisah:
+
+\begin{lstlisting}[language=bash,caption={Migration dan queue worker}]
+php artisan migrate
+php artisan queue:work
+\end{lstlisting}
+
+Untuk pengujian lokal tanpa layanan email eksternal, konfigurasi mailer
+\code{log} dapat dipertahankan. Email akan dicatat oleh aplikasi, sedangkan
+job dan notifikasi queued tetap perlu diproses oleh worker.
+
+\subsection{Pengujian}
+Feature test mencakup submit lamaran berhasil, akses guest, periode yang
+ditutup, CV tidak valid, pencegahan lamaran ganda, validasi signature unduh
+CV, notifikasi database pada dashboard admin, dan isi email konfirmasi
+bertanda tangan. Pengujian email, antrean, notifikasi, dan storage menggunakan
+fake agar tidak mengirim email sungguhan atau menyimpan file ke storage
+produksi.
+
+Perintah pengujian yang dijalankan:
+\begin{lstlisting}[language=bash,caption={Hasil validasi implementasi}]
+php artisan test tests\Feature\ApplicationControllerTest.php tests\Feature\AdminUserCrudTest.php
+php artisan test
+\end{lstlisting}
+
+Tes terarah lulus dengan 17 tes dan 64 assertion. Seluruh suite juga lulus
+dengan 42 tes dan 179 assertion. Migration penambahan relasi lowongan dan
+tabel notifikasi telah diterapkan pada database lokal. Pengiriman melalui
+server SMTP eksternal belum diuji karena memerlukan kredensial dan layanan
+mail yang tidak disediakan; di lingkungan ini mode mail \code{log} digunakan.
+
+\section{Bab 4: Kesimpulan}
+Materi Email, Notification, dan Queue telah diterapkan pada proses rekrutmen
+KMID. Pelamar dapat mengirim CV dan menerima email konfirmasi dengan tautan
+unduhan yang sementara dan bertanda tangan. Admin menerima notifikasi melalui
+email dan database, serta dapat melihat notifikasi terbaru pada dashboard.
+Ketika status berubah menjadi Accepted atau Rejected, sistem mengantrikan
+email sesuai hasil seleksi.
+
+Pemrosesan queue memisahkan pekerjaan pengiriman pesan dari request utama,
+sementara penyimpanan privat dan URL bertanda tangan membatasi akses dokumen
+CV. Pengujian feature menunjukkan alur utama dan kasus penting berjalan
+sesuai harapan. Untuk penggunaan SMTP sungguhan, aplikasi perlu dikonfigurasi
+dengan kredensial penyedia melalui environment dan worker perlu dijalankan
+secara berkelanjutan.
+
+\clearpage
+\begin{thebibliography}{9}
+\bibitem{modul}
+Tim Pengampu Praktikum Pemrograman Web 2.
+\textit{Modul Praktikum: Email, Notification, dan Queue}.
+Bahan praktikum yang diberikan, hlm. 1--10, tanpa tahun.
+
+\bibitem{laravelMail}
+Laravel.
+\textit{Mail}. Dokumentasi Laravel 13.x.
+\url{https://laravel.com/docs/13.x/mail}
+
+\bibitem{laravelNotifications}
+Laravel.
+\textit{Notifications}. Dokumentasi Laravel 13.x.
+\url{https://laravel.com/docs/13.x/notifications}
+
+\bibitem{laravelQueues}
+Laravel.
+\textit{Queues}. Dokumentasi Laravel 13.x.
+\url{https://laravel.com/docs/13.x/queues}
+
+\bibitem{laravelUrls}
+Laravel.
+\textit{URLs: Signed URLs}. Dokumentasi Laravel 13.x.
+\url{https://laravel.com/docs/13.x/urls#signed-urls}
+\end{thebibliography}
+
+\end{document}

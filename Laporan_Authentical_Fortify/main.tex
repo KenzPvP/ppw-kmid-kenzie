@@ -1,0 +1,582 @@
+\documentclass[a4paper,oneside,11pt]{book}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tocloft}
+\usepackage{indentfirst}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+
+\geometry{left=3cm,right=2cm,top=2cm,bottom=2cm}
+\onehalfspacing
+
+\addto\captionsindonesian{%
+  \renewcommand{\bibname}{DAFTAR PUSTAKA}%
+}
+\renewcommand{\bibname}{DAFTAR PUSTAKA}
+\titleformat{\chapter}[hang]
+  {\normalfont\huge\bfseries\centering}{\chaptertitlename\ \thechapter.}{1em}{}
+\renewcommand{\cftchappresnum}{Bab }
+\renewcommand{\cftchapaftersnum}{.}
+\setlength{\cftchapnumwidth}{4.5em}
+
+\definecolor{codegreen}{rgb}{0,0.45,0}
+\definecolor{codegray}{rgb}{0.45,0.45,0.45}
+\definecolor{codepurple}{rgb}{0.48,0,0.75}
+\definecolor{backcolour}{rgb}{0.97,0.97,0.97}
+\definecolor{codeblue}{rgb}{0,0.2,0.72}
+\lstdefinelanguage{PHP}{
+  keywords={abstract,as,break,case,catch,class,const,continue,declare,default,
+    do,else,elseif,extends,final,finally,for,foreach,function,if,implements,
+    interface,namespace,new,private,protected,public,return,static,throw,trait,
+    try,use,while,match,readonly},
+  ndkeywords={array,bool,false,int,null,string,true,void},
+  keywordstyle=\color{codeblue}\bfseries,
+  ndkeywordstyle=\color{codepurple}\bfseries,
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  commentstyle=\color{codegray}\ttfamily,
+  stringstyle=\color{codegreen}\ttfamily,
+  morestring=[b]',
+  morestring=[b]"
+}
+\lstset{
+  language=PHP,
+  backgroundcolor=\color{backcolour},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=8pt,
+  numberstyle=\tiny\color{codegray},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=4,
+  frame=single,
+  rulecolor=\color{black!20},
+  xleftmargin=0.6cm,
+  xrightmargin=0.3cm
+}
+\renewcommand{\lstlistingname}{Kode}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  {\Large\bfseries LAPORAN PRAKTIKUM\par}
+  \vspace{0.3cm}
+  {\Large\bfseries PRAKTIKUM PEMROGRAMAN WEB 2\par}
+  \vspace{0.6cm}
+  {\huge\bfseries Authentical Fortify\par}
+  \vspace{1.4cm}
+  \includegraphics[width=0.34\textwidth]{lambang_ugm.png}\par
+  \vspace{1.2cm}
+  {\large\bfseries Disusun Oleh:\par}
+  \vspace{0.3cm}
+  {\large
+    \begin{tabular}{ll}
+      \textbf{Nama Mahasiswa} & : Kenzie Ahmad Haidar\\
+      \textbf{NIM} & : 25/566597/SV/27101\\
+      \textbf{Kelas} & : A2\\
+    \end{tabular}\par
+  }
+  \vspace{1cm}
+  {\large\bfseries Dosen Pengampu:\par}
+  \vspace{0.2cm}
+  {\large Dinar Nugroho Pratomo, S.Kom., M.IM., M.Cs.\par}
+  \vfill
+  {\large\bfseries Program Studi D4 Pengembangan Perangkat Lunak dan Situs Web\par}
+  {\large\bfseries Departemen Teknik Elektro dan Informatika\par}
+  {\large\bfseries Sekolah Vokasi\par}
+  {\large\bfseries Universitas Gadjah Mada\par}
+  {\large\bfseries Yogyakarta\par}
+  {\large\bfseries 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Pendahuluan}
+
+\section{Latar Belakang}
+
+Aplikasi web yang menyediakan halaman khusus pengguna perlu memastikan bahwa
+setiap permintaan ke halaman tersebut berasal dari pengguna yang telah
+terautentikasi. Proses autentikasi memeriksa identitas melalui kredensial,
+sedangkan otorisasi menentukan tindakan dan sumber daya yang boleh diakses
+oleh identitas tersebut. Keduanya penting dalam aplikasi yang memiliki
+pengguna biasa dan administrator \cite{laravel_auth,owasp_auth}.
+
+Laravel Fortify menyediakan lapisan backend autentikasi tanpa mengunci
+pengembang pada satu rancangan antarmuka. Pengembang dapat menentukan tampilan
+login dan registrasi, serta menyesuaikan proses pembuatan pengguna melalui
+kontrak aksi. Dengan pemisahan ini, alur autentikasi dapat menggunakan
+kemampuan framework sambil tetap mengikuti kebutuhan aplikasi
+\cite{laravel_fortify}.
+
+Praktikum ini mengkaji penerapan autentikasi Laravel Fortify pada proyek
+KMID Management di \code{C:\textbackslash laragon\textbackslash www\textbackslash ppw2pertemuan5}.
+Proyek menggunakan Laravel 13.32.0 dan Laravel Fortify 1.41.0. Antarmuka
+login dan registrasi ditulis sebagai Blade, sedangkan rute aplikasi secara
+eksplisit diarahkan ke controller yang mewarisi controller Fortify. Saat
+registrasi, aplikasi memvalidasi data, memberi peran pengguna biasa, lalu
+membuat sesi login. Akses dashboard admin dibatasi terpisah menggunakan
+middleware autentikasi dan Gate.
+
+\section{Tujuan Praktikum}
+\begin{enumerate}
+  \item Menjelaskan konsep autentikasi dan peran Laravel Fortify dalam aplikasi
+        Laravel.
+  \item Menguraikan alur registrasi, login, logout, dan pembatasan akses
+        berdasarkan peran pada proyek.
+  \item Menjelaskan fungsi file konfigurasi, provider, route, action, model,
+        migration, tampilan, dan pengujian autentikasi yang terkait.
+  \item Meninjau hasil pengujian fitur autentikasi yang tersedia di proyek.
+\end{enumerate}
+
+\chapter{Dasar Teori}
+
+\section{Autentikasi dan Otorisasi}
+Autentikasi (\textit{authentication}) adalah proses memverifikasi identitas
+pengguna, misalnya dengan memeriksa alamat email dan kata sandi. Setelah
+identitas terbukti, aplikasi membentuk status login agar permintaan berikutnya
+dapat dikaitkan dengan pengguna tersebut. Otorisasi (\textit{authorization})
+merupakan pemeriksaan lanjutan terhadap hak pengguna untuk mengakses fungsi
+tertentu. Laravel menyediakan guard untuk mekanisme autentikasi dan Gate atau
+policy untuk aturan otorisasi \cite{laravel_auth}.
+
+\section{Laravel Fortify}
+Fortify adalah pustaka backend autentikasi Laravel yang bersifat
+\textit{headless}: Fortify menyediakan route dan logika backend untuk
+autentikasi, tetapi tampilan antarmukanya ditentukan oleh aplikasi. Fitur
+Fortify dapat diaktifkan sesuai kebutuhan. Tampilan login atau registrasi
+dapat dikustomisasi, sedangkan proses membuat pengguna dapat ditangani oleh
+kelas aksi yang mengimplementasikan kontrak \code{CreatesNewUsers}
+\cite{laravel_fortify}.
+
+Pada proyek ini, route Fortify bawaan dinonaktifkan melalui
+\code{Fortify::ignoreRoutes()}. Sebagai gantinya, route yang terlihat di
+\code{routes/web.php} memanggil controller aplikasi turunan dari controller
+Fortify. Pola tersebut mempertahankan alur autentikasi Fortify sekaligus
+memberi kendali pada aplikasi atas nama route, middleware, tampilan, dan
+pengalihan setelah login.
+
+\section{Guard, Sesi, dan Perlindungan Form}
+Guard \code{web} menggunakan sesi untuk mempertahankan status login pada
+permintaan web. Login yang berhasil membentuk sesi terautentikasi, sedangkan
+logout mengakhiri sesi dan memperbarui token sesi. Perubahan identitas sesi
+setelah autentikasi membantu mengurangi risiko \textit{session fixation}
+\cite{laravel_auth,laravel_sessions}.
+
+Form yang mengirim permintaan perubahan data melalui metode POST perlu
+dilindungi dari pemalsuan permintaan lintas situs (\textit{CSRF}). Middleware
+web Laravel memeriksa asal permintaan dan token CSRF. Directive Blade
+\code{@csrf} menambahkan token tersembunyi ke form \cite{laravel_csrf}.
+
+\section{Validasi, Kata Sandi, dan Pembatasan Percobaan}
+Validasi server memastikan data memenuhi aturan aplikasi dan tidak hanya
+bergantung pada validasi browser. Laravel menyediakan aturan seperti
+\code{required}, \code{email}, \code{unique}, dan \code{confirmed}; aturan
+\code{confirmed} membandingkan nilai kata sandi dengan
+\code{password\_confirmation} \cite{laravel_validation}.
+
+Kata sandi tidak disimpan sebagai teks biasa. Laravel menyediakan facade
+\code{Hash} untuk membuat hash satu arah dan memeriksa kecocokan kata sandi.
+Pembatasan laju (\textit{rate limiting}) pada endpoint login membatasi
+percobaan dalam rentang waktu tertentu, sehingga membantu mengurangi
+percobaan login otomatis \cite{laravel_hashing,laravel_fortify,owasp_auth}.
+
+\chapter{Hasil dan Pembahasan}
+
+\section{Lingkungan dan Susunan Komponen}
+Kode yang dibahas berasal dari proyek yang diberikan. Ketergantungan langsung
+yang relevan adalah Laravel Framework 13.32.0 dan Laravel Fortify 1.41.0.
+Komponen autentikasi mengikuti alur berikut:
+
+\begin{center}
+\begin{tabularx}{0.95\textwidth}{>{\centering\arraybackslash}X}
+\toprule
+Form Blade $\rightarrow$ Route aplikasi $\rightarrow$ Controller Fortify\\
+$\rightarrow$ Validasi dan aksi pembuatan pengguna $\rightarrow$ Guard/sesi\\
+$\rightarrow$ Redirect sesuai peran $\rightarrow$ Middleware dan Gate pada halaman terbatas\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Tabel~\ref{tab:berkas} merangkum berkas yang terlibat dalam implementasi.
+\begin{table}[H]
+\centering
+\caption{Pemetaan berkas autentikasi pada proyek}
+\label{tab:berkas}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.43\textwidth}X}
+\toprule
+\textbf{Berkas} & \textbf{Peran dalam alur autentikasi}\\
+\midrule
+\path{composer.json} & Mendeklarasikan dependensi Fortify dan versi Laravel yang digunakan.\\
+\path{bootstrap/providers.php} & Mendaftarkan \code{FortifyServiceProvider} untuk aplikasi.\\
+\path{app/Providers/FortifyServiceProvider.php} & Mengatur tampilan login/registrasi, aksi registrasi, dan pembatasan login.\\
+\path{config/fortify.php} & Menetapkan guard, username, route middleware, dan fitur yang diaktifkan.\\
+\path{config/auth.php} & Menghubungkan guard sesi \code{web} dan provider Eloquent dengan model \code{User}.\\
+\path{routes/web.php} & Menentukan endpoint login, registrasi, logout, dan route admin.\\
+\path{app/Http/Controllers/Auth/} & Controller aplikasi yang mewarisi controller Fortify dan mengatur redirect login.\\
+\path{app/Actions/Fortify/CreateNewUser.php} & Memvalidasi dan membuat akun beserta peran awalnya.\\
+\path{app/Actions/Fortify/} & Berisi action registrasi serta action pendukung profil dan kata sandi Fortify.\\
+\path{resources/views/auth/} & Form Blade login dan registrasi.\\
+\path{app/Models/User.php} dan migration & Menyimpan identitas, hash kata sandi, token ingat, dan relasi peran.\\
+\path{app/Providers/AppServiceProvider.php} & Mendefinisikan Gate untuk akses dashboard admin.\\
+\path{tests/Feature/AuthTest.php} & Menguji alur autentikasi dan batas akses.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Pendaftaran Provider dan Konfigurasi Fortify}
+Provider didaftarkan pada \path{bootstrap/providers.php}. Pada tahap
+\code{register}, route bawaan Fortify dinonaktifkan karena proyek mendefinisikan
+route sendiri. Tahap \code{boot} mengaitkan view dan action registrasi, serta
+mendaftarkan rate limiter login dengan kunci gabungan email ternormalisasi dan
+alamat IP.
+
+\begin{lstlisting}[caption={Cuplikan FortifyServiceProvider.php}]
+public function register(): void
+{
+    Fortify::ignoreRoutes();
+}
+
+public function boot(): void
+{
+    Fortify::loginView(fn (): View => view('auth.login'));
+    Fortify::registerView(fn (): View => view('auth.register'));
+    Fortify::createUsersUsing(CreateNewUser::class);
+
+    RateLimiter::for('login', function (Request $request) {
+        $throttleKey = Str::transliterate(
+            Str::lower($request->input(Fortify::username())).'|'.$request->ip()
+        );
+
+        return Limit::perMinute(5)->by($throttleKey);
+    });
+}
+\end{lstlisting}
+
+Pada \path{config/fortify.php}, guard yang digunakan adalah \code{web},
+username autentikasi adalah \code{email}, dan fitur opsional yang diaktifkan
+hanya \code{Features::registration()}. Login dan logout tetap tersedia melalui
+route kustom aplikasi. Sebaliknya, reset kata sandi, verifikasi email, dan
+autentikasi dua faktor bukan bagian dari fitur yang diaktifkan pada konfigurasi
+ini. Berkas action untuk memperbarui profil atau kata sandi yang ada di proyek
+tidak dengan sendirinya mengaktifkan route untuk fitur tersebut.
+
+\begin{lstlisting}[caption={Cuplikan config/fortify.php}]
+'guard' => 'web',
+'username' => 'email',
+'email' => 'email',
+'lowercase_usernames' => true,
+'middleware' => ['web'],
+'limiters' => [
+    'login' => 'login',
+],
+'views' => true,
+'features' => [
+    Features::registration(),
+],
+\end{lstlisting}
+
+\section{Route dan Middleware}
+Route login dan registrasi hanya dapat diakses tamu melalui middleware
+\code{guest}. Route POST login memakai \code{throttle:login}. Logout
+mengharuskan pengguna terautentikasi. Route dashboard admin dibatasi oleh
+\code{auth} dan Gate \code{access-admin-dashboard}.
+
+\begin{lstlisting}[caption={Cuplikan route autentikasi dan admin di routes/web.php}]
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])
+        ->name('login');
+    Route::post('/login', [LoginController::class, 'store'])
+        ->middleware('throttle:login')->name('login.store');
+    Route::get('/register', [RegisterController::class, 'create'])
+        ->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])
+        ->name('register.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])
+    ->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'can:access-admin-dashboard'])->group(
+    function () {
+        Route::get('/admin', [UserController::class, 'index'])
+            ->name('admin.dashboard');
+        Route::resource('admin/users', UserController::class, ['as' => 'admin']);
+    }
+);
+\end{lstlisting}
+
+Hasil \code{route:list} proyek memperlihatkan GET dan POST untuk
+\code{/login} dan \code{/register}, serta POST untuk \code{/logout}. Hal ini
+sesuai dengan penggunaan route aplikasi sendiri, bukan route otomatis
+Fortify. Penggunaan route bernama juga memudahkan Blade mengarah ke endpoint
+yang tepat.
+
+\section{Form Login dan Registrasi}
+Tampilan pada \path{resources/views/auth/login.blade.php} mengirim email,
+kata sandi, dan opsi \code{remember} ke route \code{login.store}. Tampilan
+\path{resources/views/auth/register.blade.php} mengirim nama, email, kata
+sandi, dan konfirmasi kata sandi ke \code{register.store}. Kedua form
+memakai \code{@csrf}; pesan validasi ditampilkan dengan directive
+\code{@error}.
+
+\begin{lstlisting}[caption={Pola form Blade yang digunakan proyek}]
+<form method="POST" action="{{ route('login.store') }}">
+    @csrf
+    <input name="email" type="email" required
+           autocomplete="username">
+    <input name="password" type="password" required
+           autocomplete="current-password">
+    <input type="checkbox" name="remember" value="1">
+    <button type="submit">Masuk</button>
+</form>
+\end{lstlisting}
+
+\section{Alur Registrasi dan Aksi CreateNewUser}
+\path{RegisterController.php} mewarisi
+\code{Laravel\textbackslash Fortify\textbackslash Http\textbackslash Controllers\textbackslash RegisteredUserController}
+tanpa menulis ulang proses registrasinya. Controller induk Fortify menerima
+permintaan, memanggil kontrak \code{CreatesNewUsers}, melakukan login untuk
+akun baru, lalu memperbarui sesi. Provider mengarahkan kontrak tersebut ke
+\code{CreateNewUser}.
+
+\begin{lstlisting}[caption={Cuplikan aksi registrasi pada CreateNewUser.php}]
+public function create(array $input): User
+{
+    Validator::make($input, [
+        'name' => ['required', 'string', 'max:255'],
+        'email' => [
+            'required', 'string', 'email', 'max:255',
+            Rule::unique(User::class),
+        ],
+        'password' => $this->passwordRules(),
+    ])->validate();
+
+    $userRole = Role::firstOrCreate(
+        ['name' => 'user'],
+        ['description' => 'Member Biasa / Calon Anggota Baru KMID'],
+    );
+
+    return User::create([
+        'name' => $input['name'],
+        'email' => $input['email'],
+        'password' => Hash::make($input['password']),
+        'role_id' => $userRole->id,
+    ]);
+}
+\end{lstlisting}
+
+Trait \path{PasswordValidationRules.php} mengharuskan kata sandi diisi,
+berbentuk string, memenuhi aturan default Laravel, dan cocok dengan
+konfirmasinya. Validasi unik mencegah alamat email yang sama didaftarkan
+kembali. Aksi membuat atau mengambil peran \code{user} lalu menyimpannya
+bersama akun. Nilai peran berasal dari aksi di sisi server, bukan dari field
+\code{role\_id} yang dikirim pengguna. Kata sandi diproses dengan
+\code{Hash::make}, bukan disimpan sebagai teks biasa.
+
+\section{Action Profil dan Kata Sandi Tambahan}
+Selain \code{CreateNewUser}, direktori \path{app/Actions/Fortify/} memuat
+\code{UpdateUserProfileInformation}, \code{UpdateUserPassword}, dan
+\code{ResetUserPassword}. Action profil memvalidasi nama dan email serta
+memastikan email tetap unik dengan mengecualikan akun yang sedang diedit.
+Action pembaruan kata sandi memeriksa kata sandi lama melalui aturan
+\code{current_password:web}, lalu memvalidasi dan menyimpan kata sandi baru.
+Action reset memakai aturan kata sandi yang sama dan membuat hash sebelum
+menyimpan perubahan.
+
+Action-action tersebut merupakan titik ekstensi yang tersedia, tetapi tidak
+berarti seluruh fitur profil atau reset sudah dapat digunakan. Route Fortify
+bawaan dinonaktifkan dan konfigurasi fitur hanya mengaktifkan registrasi.
+Karena itu, route dan antarmuka untuk fitur tambahan tersebut belum
+disediakan oleh konfigurasi autentikasi proyek ini.
+
+\begin{lstlisting}[caption={Aturan kata sandi bersama dan pemeriksaan kata sandi lama}]
+protected function passwordRules(): array
+{
+    return ['required', 'string', Password::default(), 'confirmed'];
+}
+
+Validator::make($input, [
+    'current_password' => [
+        'required', 'string', 'current_password:web',
+    ],
+    'password' => $this->passwordRules(),
+])->validateWithBag('updatePassword');
+
+$user->forceFill([
+    'password' => Hash::make($input['password']),
+])->save();
+\end{lstlisting}
+
+\section{Alur Login dan Logout}
+\path{LoginController.php} mewarisi controller sesi Fortify. Metode
+\code{store} menyerahkan pemeriksaan kredensial ke pipeline login Fortify.
+Pipeline memakai guard, normalisasi username, dan persiapan sesi.
+Jika login berhasil, controller aplikasi mengarahkan peran \code{admin} atau
+\code{superadmin} ke dashboard admin; peran lain diarahkan ke beranda.
+Kegagalan kredensial ditangani sebagai kegagalan autentikasi oleh Fortify.
+
+\begin{lstlisting}[caption={Cuplikan redirect setelah autentikasi berhasil}]
+public function store(LoginRequest $request): JsonResponse|RedirectResponse
+{
+    parent::store($request);
+
+    if ($request->wantsJson()) {
+        return response()->json(['two_factor' => false]);
+    }
+
+    if (in_array($request->user()?->role?->name,
+        ['admin', 'superadmin'], true)) {
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    return redirect()->route('home');
+}
+\end{lstlisting}
+
+Route logout memanggil metode \code{destroy} yang diwarisi dari controller
+Fortify. Metode tersebut melakukan logout guard, membatalkan sesi aktif, dan
+membuat ulang token CSRF. Dengan demikian, controller aplikasi hanya perlu
+menyesuaikan pengalihan login; proses dasar login/logout tetap ditangani oleh
+Fortify.
+
+\section{Model, Basis Data, dan Otorisasi Peran}
+Migration dasar membuat tabel \code{users} dengan kolom nama, email unik,
+hash kata sandi, waktu verifikasi email, dan \code{remember\_token}.
+Migration skema KMID menambahkan \code{role\_id} sebagai foreign key yang
+merujuk tabel \code{roles}. Model \code{User} menggunakan trait
+\code{Notifiable}, menyembunyikan password dan token saat serialisasi, serta
+mendefinisikan relasi \code{role()} ke model \code{Role}. Cast
+\code{password => hashed} menjaga perilaku hash ketika password ditetapkan
+pada model.
+
+\begin{lstlisting}[caption={Cuplikan keamanan atribut dan relasi pada User.php}]
+#[Fillable(['name', 'email', 'password', 'role_id'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+}
+\end{lstlisting}
+
+Gate \code{access-admin-dashboard} pada
+\path{app/Providers/AppServiceProvider.php} mengizinkan nama peran
+\code{admin} atau \code{superadmin}. Route admin meminta kedua syarat:
+pengguna harus login (\code{auth}) dan memenuhi Gate (\code{can}). Dengan
+pemisahan tersebut, status login saja tidak memberikan hak akses admin.
+
+\section{Hasil Pengujian}
+Pengujian fitur pada \path{tests/Feature/AuthTest.php} dijalankan menggunakan
+perintah \code{php artisan test tests/Feature/AuthTest.php --compact}.
+Hasilnya adalah 9 tes lulus dengan 34 assertion. Cakupan yang diverifikasi
+meliputi tampilan login dan registrasi, registrasi dengan peran biasa,
+redirect login admin dan pengguna, penolakan kata sandi yang salah,
+penolakan konfirmasi yang tidak cocok, pengalihan tamu dari dashboard,
+penolakan akses admin bagi pengguna biasa, dan logout.
+
+Hasil tersebut menunjukkan bahwa perilaku inti autentikasi dan pemeriksaan
+otorisasi yang diuji berjalan sesuai harapan pada lingkungan pengujian
+proyek. Pengujian ini tidak membuktikan semua aspek keamanan produksi;
+konfigurasi domain, HTTPS, email, kebijakan kata sandi, dan penyimpanan sesi
+produksi tetap perlu ditinjau sebelum aplikasi dipublikasikan.
+
+\chapter{Kesimpulan}
+Proyek menerapkan autentikasi menggunakan Laravel Fortify dengan tetap
+menggunakan route dan tampilan khusus. Provider Fortify memilih view,
+menghubungkan action registrasi, dan membatasi percobaan login. Form Blade
+mengirim data melalui route yang dilindungi middleware web; action
+\code{CreateNewUser} memvalidasi data, menetapkan peran standar, dan membuat
+akun dengan kata sandi ter-hash. Login dan logout menggunakan controller
+bawaan Fortify melalui pewarisan, sedangkan controller login menambahkan
+redirect berdasarkan peran.
+
+Autentikasi dipisahkan dari otorisasi dashboard: middleware \code{auth}
+memeriksa status login dan Gate memeriksa peran admin. Sembilan tes fitur
+autentikasi lulus dengan 34 assertion. Implementasi yang dikaji mengaktifkan
+registrasi dan alur sesi login, tetapi fitur opsional seperti reset kata
+sandi, verifikasi email, dan autentikasi dua faktor belum diaktifkan dalam
+konfigurasi Fortify.
+
+\begin{thebibliography}{99}
+
+\bibitem{laravel_fortify}
+Laravel. (2026). \textit{Laravel Fortify: Laravel 13.x Documentation}.
+Diperoleh 3 November 2026, dari
+\url{https://laravel.com/docs/13.x/fortify}
+
+\bibitem{laravel_auth}
+Laravel. (2026). \textit{Authentication: Laravel 13.x Documentation}.
+Diperoleh 3 November 2026, dari
+\url{https://laravel.com/docs/13.x/authentication}
+
+\bibitem{laravel_validation}
+Laravel. (2026). \textit{Validation: Laravel 13.x Documentation}.
+Diperoleh 3 November 2026, dari
+\url{https://laravel.com/docs/13.x/validation}
+
+\bibitem{laravel_hashing}
+Laravel. (2026). \textit{Hashing: Laravel 13.x Documentation}.
+Diperoleh 3 November 2026, dari
+\url{https://laravel.com/docs/13.x/hashing}
+
+\bibitem{laravel_csrf}
+Laravel. (2026). \textit{CSRF Protection: Laravel 13.x Documentation}.
+Diperoleh 3 November 2026, dari
+\url{https://laravel.com/docs/13.x/csrf}
+
+\bibitem{laravel_sessions}
+Laravel. (2026). \textit{Session: Laravel 13.x Documentation}.
+Diperoleh 3 November 2026, dari
+\url{https://laravel.com/docs/13.x/session}
+
+\bibitem{owasp_auth}
+OWASP Foundation. (2026). \textit{Authentication Cheat Sheet}.
+Diperoleh 3 November 2026, dari
+\url{https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html}
+
+\end{thebibliography}
+
+\end{document}
